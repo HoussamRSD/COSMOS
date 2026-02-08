@@ -1,0 +1,41 @@
+name: iOS-ipa-build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: 🎉 iOS IPA Build
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer
+
+      - name: Build Archive
+        run: |
+          xcodebuild -project "Cosmos Music Player.xcodeproj" \
+            -scheme "Cosmos Music Player" \
+            -sdk iphoneos \
+            -configuration Release \
+            -archivePath $PWD/build/CosmosMusicPlayer.xcarchive \
+            clean archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Export IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/CosmosMusicPlayer.xcarchive/Products/Applications/Cosmos\ Music\ Player.app Payload/
+          zip -r -q CosmosMusicPlayer.ipa Payload
+          rm -rf Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: CosmosMusicPlayer.ipa
+          retention-days: 7
